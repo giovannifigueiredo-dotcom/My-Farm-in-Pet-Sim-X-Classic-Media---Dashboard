@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   
   <!-- Google Fonts: Inter & Orbitron -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
 
   <script>
     tailwind.config = {
@@ -24,6 +24,7 @@
           fontFamily: {
             sans: ['Inter', 'sans-serif'],
             display: ['Orbitron', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
           },
           colors: {
             cyber: {
@@ -134,9 +135,36 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #475569;
     }
+
+    /* Animação de pulso ao recalcular */
+    @keyframes recalcFlash {
+      0% { box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.7); border-color: #06b6d4; transform: scale(1.01); }
+      100% { box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45); transform: scale(1); }
+    }
+    .recalc-pulse {
+      animation: recalcFlash 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Toast de feedback */
+    #toastNotification {
+      transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-fuchsia-500 selection:text-white pb-12">
+
+  <!-- Toast de Confirmação -->
+  <div id="toastNotification" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-4">
+    <div class="bg-slate-900/95 border border-emerald-400/50 text-emerald-300 px-4 py-3 rounded-xl shadow-[0_0_25px_rgba(16,185,129,0.3)] backdrop-blur-md flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400">
+        <i class="fa-solid fa-check-double"></i>
+      </div>
+      <div>
+        <p id="toastTitle" class="font-display text-xs font-bold uppercase tracking-wider text-white">Farm Recalculado!</p>
+        <p id="toastMsg" class="text-[11px] text-emerald-300/90">Todos os indicadores, gráficos e tabelas foram atualizados.</p>
+      </div>
+    </div>
+  </div>
 
   <!-- Cabeçalho Principal -->
   <header class="border-b border-white/10 bg-slate-950/70 backdrop-blur-md sticky top-0 z-30">
@@ -151,12 +179,17 @@
           <h1 class="font-display text-lg sm:text-xl font-bold tracking-wider bg-gradient-to-r from-amber-300 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">
             FARM TELEMETRY // PRO
           </h1>
-          <p class="text-xs text-slate-400">Ciclo: <span class="text-slate-200 font-semibold">2m 30s (150s)</span> • Ticks: <span class="text-amber-400 font-semibold">15x a cada 10s</span> • Gemas: <span class="text-cyan-400 font-semibold">20k–30k/ciclo</span></p>
+          <p id="headerSummaryText" class="text-xs text-slate-400">
+            Ciclo: <span class="text-slate-200 font-semibold">2,5m (150s)</span> • Ticks: <span class="text-amber-400 font-semibold">15x a cada 10s</span> • Gemas: <span class="text-cyan-400 font-semibold">20k–30k/ciclo</span>
+          </p>
         </div>
       </div>
 
       <!-- Status Pill -->
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a href="#editorSection" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/35 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-pen-to-square"></i> Editar Valores
+        </a>
         <span id="statusBoostBadge" class="px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide uppercase bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 flex items-center gap-2 shadow-[0_0_15px_rgba(217,70,239,0.25)]">
           <span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-ping"></span>
           Boost 3x Ativo
@@ -171,11 +204,11 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
 
     <!-- SEÇÃO 1: KPIs PRINCIPAIS EM DESTAQUE -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <section id="kpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <!-- KPI 1: Média por Ciclo -->
-      <div class="glass-panel rounded-2xl p-5 glow-gold relative overflow-hidden">
+      <div class="glass-panel kpi-card rounded-2xl p-5 glow-gold relative overflow-hidden">
         <div class="flex items-center justify-between mb-3">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Média / Ciclo (2,5 min)</span>
+          <span id="kpiCycleTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Média / Ciclo (2,5 min)</span>
           <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
             <i class="fa-solid fa-coins"></i>
           </div>
@@ -184,15 +217,15 @@
           9,45B – 9,60B
         </div>
         <div class="mt-2 text-xs text-slate-400 flex items-center justify-between">
-          <span>Ciclo + 15 Ticks</span>
+          <span id="kpiTicksSub">Ciclo + 15 Ticks</span>
           <span id="kpiCycleMax" class="text-amber-300/90 font-medium">100%: 10,95B–11,10B</span>
         </div>
       </div>
 
-      <!-- KPI 2: Total em 35 Minutos (14 ciclos) -->
-      <div class="glass-panel rounded-2xl p-5 glow-magenta relative overflow-hidden">
+      <!-- KPI 2: Total no Tempo Personalizado (Padrão: 35 Minutos / 14 ciclos) -->
+      <div class="glass-panel kpi-card rounded-2xl p-5 glow-magenta relative overflow-hidden">
         <div class="flex items-center justify-between mb-3">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Em 35 Min (14 Ciclos)</span>
+          <span id="kpiCustomTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Em 35 Min (14 Ciclos)</span>
           <div class="w-9 h-9 rounded-xl bg-fuchsia-500/15 text-fuchsia-400 flex items-center justify-center">
             <i class="fa-solid fa-stopwatch"></i>
           </div>
@@ -206,10 +239,10 @@
         </div>
       </div>
 
-      <!-- KPI 3: Total em 10 Horas (240 ciclos) -->
-      <div class="glass-panel rounded-2xl p-5 glow-gold relative overflow-hidden">
+      <!-- KPI 3: Total em 10 Horas -->
+      <div class="glass-panel kpi-card rounded-2xl p-5 glow-gold relative overflow-hidden">
         <div class="flex items-center justify-between mb-3">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Em 10 Horas (240 Ciclos)</span>
+          <span id="kpi10hTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Em 10 Horas (240 Ciclos)</span>
           <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
             <i class="fa-solid fa-crown"></i>
           </div>
@@ -224,7 +257,7 @@
       </div>
 
       <!-- KPI 4: Gemas Estimadas -->
-      <div class="glass-panel rounded-2xl p-5 glow-cyan relative overflow-hidden">
+      <div class="glass-panel kpi-card rounded-2xl p-5 glow-cyan relative overflow-hidden">
         <div class="flex items-center justify-between mb-3">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Gemas Estimadas</span>
           <div class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
@@ -235,9 +268,154 @@
           4,80M – 7,20M
         </div>
         <div class="mt-2 text-xs text-slate-400 flex items-center justify-between">
-          <span>Em 10 horas (240x)</span>
-          <span class="text-cyan-300 font-semibold">35m: 280k – 420k</span>
+          <span>Em 10 horas</span>
+          <span id="kpiGemsCustom" class="text-cyan-300 font-semibold">35m: 280k – 420k</span>
         </div>
+      </div>
+    </section>
+
+    <!-- NOVA SEÇÃO: EDITOR DE PARÂMETROS DO FARM -->
+    <section id="editorSection" class="glass-panel rounded-2xl p-6 border-cyan-500/30 relative overflow-hidden">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4 mb-6">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-cyan-400 bg-cyan-500/10 px-2.5 py-0.5 rounded-md border border-cyan-500/25 mb-1.5">
+            <i class="fa-solid fa-terminal"></i> Parâmetros Base Editáveis
+          </span>
+          <h2 class="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+            Configuração & Edição de Valores do Farm
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">Altere livremente qualquer valor abaixo e clique em <strong class="text-cyan-300">Recalcular Farm Completo</strong> para atualizar toda a dashboard.</p>
+        </div>
+
+        <button id="restoreDefaultsBtn" type="button" class="self-start md:self-center px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/15 transition cursor-pointer flex items-center gap-2">
+          <i class="fa-solid fa-rotate-left text-amber-400"></i> Restaurar Valores Padrão
+        </button>
+      </div>
+
+      <!-- Grade de Inputs Editáveis -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <!-- 1. Duração do Ciclo -->
+        <div class="bg-slate-900/80 p-3.5 rounded-xl border border-white/10 focus-within:border-cyan-400/60 transition">
+          <label for="editCycleMins" class="flex items-center justify-between text-xs font-semibold text-slate-300 mb-1.5">
+            <span><i class="fa-solid fa-hourglass-half text-cyan-400 mr-1.5"></i>Duração do Ciclo</span>
+            <span class="text-[10px] text-slate-400">minutos</span>
+          </label>
+          <input type="number" id="editCycleMins" value="2.5" min="0.1" step="0.1" class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-2 font-mono text-sm text-white font-bold focus:outline-none focus:border-cyan-400">
+        </div>
+
+        <!-- 2. Moedas Sem Bônus por Ciclo -->
+        <div class="bg-slate-900/80 p-3.5 rounded-xl border border-white/10 focus-within:border-amber-400/60 transition">
+          <label for="editBaseNoBonus" class="flex items-center justify-between text-xs font-semibold text-slate-300 mb-1.5">
+            <span><i class="fa-solid fa-coins text-slate-400 mr-1.5"></i>Ciclo Sem Bônus</span>
+            <span class="text-[10px] text-slate-400">base 1x</span>
+          </label>
+          <div class="flex gap-1.5">
+            <input type="number" id="editBaseNoBonus" value="1.5" min="0" step="0.1" class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-2 font-mono text-sm text-white font-bold focus:outline-none focus:border-amber-400">
+            <select id="editBaseNoBonusUnit" class="bg-slate-950 border border-white/15 rounded-lg px-2 py-2 font-mono text-xs text-amber-300 font-bold focus:outline-none focus:border-amber-400">
+              <option value="1e6">M</option>
+              <option value="1e9" selected>B</option>
+              <option value="1e12">T</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 3. Moedas Com Bônus por Ciclo -->
+        <div class="bg-slate-900/80 p-3.5 rounded-xl border border-white/10 focus-within:border-amber-400/60 transition">
+          <label for="editBaseWithBonus" class="flex items-center justify-between text-xs font-semibold text-slate-300 mb-1.5">
+            <span><i class="fa-solid fa-sack-dollar text-amber-400 mr-1.5"></i>Ciclo Com Bônus</span>
+            <span class="text-[10px] text-slate-400">base 1x</span>
+          </label>
+          <div class="flex gap-1.5">
+            <input type="number" id="editBaseWithBonus" value="3.5" min="0" step="0.1" class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-2 font-mono text-sm text-amber-300 font-bold focus:outline-none focus:border-amber-400">
+            <select id="editBaseWithBonusUnit" class="bg-slate-950 border border-white/15 rounded-lg px-2 py-2 font-mono text-xs text-amber-300 font-bold focus:outline-none focus:border-amber-400">
+              <option value="1e6">M</option>
+              <option value="1e9" selected>B</option>
+              <option value="1e12">T</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 4. Multiplicador de Boost -->
+        <div class="bg-slate-900/80 p-3.5 rounded-xl border border-white/10 focus-within:border-fuchsia-400/60 transition">
+          <label for="editBoostMult" class="flex items-center justify-between text-xs font-semibold text-slate-300 mb-1.5">
+            <span><i class="fa-solid fa-rocket text-fuchsia-400 mr-1.5"></i>Multiplicador Boost</span>
+            <span class="text-[10px] text-slate-400">ex: 2x, 3x, 5x</span>
+          </label>
+          <div class="relative">
+            <input type="number" id="editBoostMult" value="3" min="1" step="0.5" class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-2 font-mono text-sm text-fuchsia-300 font-bold focus:outline-none focus:border-fuchsia-400">
+            <span class="absolute right-3 top-2 text-xs font-mono text-fuchsia-400 font-bold">x</span>
+          </div>
+        </div>
+
+        <!-- 5. Chance de Bônus (%) -->
+        <div class="bg-slate-900/80 p-3.5 rounded-xl border border-white/10 focus-within:border-emerald-400/60 transition">
+          <label for="editBonusChance" class="flex items-center justify-between text-xs font-semibold text-slate-300 mb-1.5">
+            <span><i class="fa-solid fa-clover text-emerald-400 mr-1.5"></i>Chance de Bônus</span>
+            <span class="text-[10px] text-slate-400">0 a 100%</span>
+          </label>
+          <div class="relative">
+            <input type="number" id="editBonusChance" value="75" min="0" max="100" step="1" class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-2 font-mono text-sm text-emerald-300 font-bold focus:outline-none focus:border-emerald-400">
+            <span class="absolute right-3 top-2 text-xs font-mono text-emerald-400 font-bold">%</span>
+          </div>
+        </div>
+
+        <!-- 6. Intervalo do Tick (segundos) -->
+        <div class="bg-slate-900/80 p-3.5 rounded-xl border border-white/10 focus-within:border-amber-400/60 transition">
+          <label for="editTickInterval" class="flex items-center justify-between text-xs font-semibold text-slate-300 mb-1.5">
+            <span><i class="fa-solid fa-wave-square text-amber-400 mr-1.5"></i>Intervalo do Tick</span>
+            <span class="text-[10px] text-slate-400">segundos</span>
+          </label>
+          <div class="relative">
+            <input type="number" id="editTickInterval" value="10" min="1" step="1" class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-2 font-mono text-sm text-white font-bold focus:outline-none focus:border-amber-400">
+            <span class="absolute right-3 top-2 text-xs font-mono text-slate-400">seg</span>
+          </div>
+        </div>
+
+        <!-- 7. Moedas por Tick (Mín e Máx em M) -->
+        <div class="bg-slate-900/80 p-3.5 rounded-xl border border-white/10 focus-within:border-amber-400/60 transition">
+          <label class="flex items-center justify-between text-xs font-semibold text-slate-300 mb-1.5">
+            <span><i class="fa-solid fa-bolt text-amber-400 mr-1.5"></i>Moedas / Tick (M)</span>
+            <span class="text-[10px] text-slate-400">Mín – Máx</span>
+          </label>
+          <div class="flex items-center gap-1.5">
+            <input type="number" id="editTickMin" value="30" min="0" step="1" placeholder="Mín" class="w-1/2 bg-slate-950 border border-white/15 rounded-lg px-2.5 py-2 font-mono text-sm text-amber-300 font-bold focus:outline-none focus:border-amber-400">
+            <span class="text-slate-500 text-xs">–</span>
+            <input type="number" id="editTickMax" value="40" min="0" step="1" placeholder="Máx" class="w-1/2 bg-slate-950 border border-white/15 rounded-lg px-2.5 py-2 font-mono text-sm text-amber-300 font-bold focus:outline-none focus:border-amber-400">
+          </div>
+        </div>
+
+        <!-- 8. Gemas por Ciclo (Mín e Máx em k) -->
+        <div class="bg-slate-900/80 p-3.5 rounded-xl border border-white/10 focus-within:border-cyan-400/60 transition">
+          <label class="flex items-center justify-between text-xs font-semibold text-slate-300 mb-1.5">
+            <span><i class="fa-solid fa-gem text-cyan-400 mr-1.5"></i>Gemas / Ciclo (k)</span>
+            <span class="text-[10px] text-slate-400">Mín – Máx</span>
+          </label>
+          <div class="flex items-center gap-1.5">
+            <input type="number" id="editGemsMin" value="20" min="0" step="1" placeholder="Mín" class="w-1/2 bg-slate-950 border border-white/15 rounded-lg px-2.5 py-2 font-mono text-sm text-cyan-300 font-bold focus:outline-none focus:border-cyan-400">
+            <span class="text-slate-500 text-xs">–</span>
+            <input type="number" id="editGemsMax" value="30" min="0" step="1" placeholder="Máx" class="w-1/2 bg-slate-950 border border-white/15 rounded-lg px-2.5 py-2 font-mono text-sm text-cyan-300 font-bold focus:outline-none focus:border-cyan-400">
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Linha Inferior: Tempo Personalizado + Botão Principal de Recalcular -->
+      <div class="mt-5 pt-5 border-t border-white/10 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-slate-900/80 px-4 py-3 rounded-xl border border-white/10">
+          <label for="editCustomTime" class="text-xs font-semibold text-slate-300 flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-stopwatch text-fuchsia-400"></i>
+            Tempo de Projeção Personalizado (min):
+          </label>
+          <input type="number" id="editCustomTime" value="35" min="1" step="1" class="w-full sm:w-28 bg-slate-950 border border-white/15 rounded-lg px-3 py-1.5 font-mono text-sm text-white font-bold focus:outline-none focus:border-fuchsia-400">
+          <span class="text-[11px] text-slate-400 hidden xl:inline">(Atualiza KPI 2 e Comparativo)</span>
+        </div>
+
+        <!-- Botão de Destaque para Recalcular Completamente -->
+        <button id="recalculateAllBtn" type="button" class="group relative px-7 py-4 rounded-xl font-display text-sm sm:text-base font-extrabold tracking-wider uppercase text-white bg-gradient-to-r from-cyan-500 via-fuchsia-600 to-amber-500 hover:from-cyan-400 hover:via-fuchsia-500 hover:to-amber-400 shadow-[0_0_28px_rgba(217,70,239,0.4)] hover:shadow-[0_0_38px_rgba(6,182,212,0.6)] active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-3">
+          <i id="recalcIcon" class="fa-solid fa-bolt text-amber-200 group-hover:rotate-12 transition-transform"></i>
+          <span>RECALCULAR FARM COMPLETO</span>
+        </button>
       </div>
     </section>
 
@@ -250,9 +428,9 @@
           <div>
             <h2 class="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
               <i class="fa-solid fa-sliders text-fuchsia-400"></i>
-              Configuração do Simulador
+              Controles Rápidos em Tempo Real
             </h2>
-            <p class="text-xs text-slate-400 mt-0.5">Ajuste os multiplicadores e veja o impacto imediato nos resultados</p>
+            <p class="text-xs text-slate-400 mt-0.5">Teste variações de boost, ticks e tempo instantaneamente</p>
           </div>
           <button id="resetBtn" class="text-xs px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition cursor-pointer">
             <i class="fa-solid fa-rotate-left mr-1"></i> Resetar Padrão
@@ -260,14 +438,14 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <!-- Toggle Boost 3x -->
+          <!-- Toggle Boost -->
           <div class="bg-slate-900/70 rounded-xl p-4 border border-white/5 flex flex-col justify-between">
             <div class="flex items-center justify-between">
               <div>
-                <span class="text-sm font-bold text-white flex items-center gap-2">
+                <span id="quickBoostTitle" class="text-sm font-bold text-white flex items-center gap-2">
                   <i class="fa-solid fa-rocket text-fuchsia-400"></i> Boost 3x de Moedas
                 </span>
-                <p class="text-xs text-slate-400 mt-1">Triplica recompensa do ciclo (4,5B / 10,5B)</p>
+                <p id="quickBoostDesc" class="text-xs text-slate-400 mt-1">Multiplica ciclo por 3x (4,50B / 10,50B)</p>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" id="boostToggle" class="sr-only peer" checked>
@@ -275,11 +453,11 @@
               </label>
             </div>
 
-            <!-- Checkbox Ticks Triplicados -->
+            <!-- Checkbox Ticks Multiplicados -->
             <div class="mt-4 pt-3 border-t border-white/5">
               <label class="flex items-center gap-2.5 cursor-pointer select-none">
                 <input type="checkbox" id="tripleTicksCheck" class="w-4 h-4 rounded accent-fuchsia-500 bg-slate-800 border-slate-600">
-                <span class="text-xs text-slate-300">Boost 3x também triplica os Ticks (<span class="text-amber-400 font-semibold">90M–120M</span>)</span>
+                <span id="quickTripleTicksText" class="text-xs text-slate-300">Boost 3x também multiplica os Ticks (<span class="text-amber-400 font-semibold">90M–120M</span>)</span>
               </label>
             </div>
           </div>
@@ -298,7 +476,7 @@
               <input type="range" id="bonusSlider" min="0" max="100" value="75" class="my-2">
               <div class="flex justify-between text-[11px] text-slate-400">
                 <span>0% (Sem bônus)</span>
-                <span class="text-amber-400 font-semibold">75% (Quase garantido)</span>
+                <span class="text-amber-400 font-semibold">75%</span>
                 <span>100%</span>
               </div>
             </div>
@@ -326,7 +504,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
             <div>
               <label for="customMinutesInput" class="block text-xs text-slate-400 mb-1">Duração (em minutos):</label>
-              <input type="number" id="customMinutesInput" value="35" min="2.5" step="2.5" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3.5 py-2 text-sm text-white font-semibold focus:outline-none focus:border-cyan-400">
+              <input type="number" id="customMinutesInput" value="35" min="0.5" step="0.5" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3.5 py-2 text-sm text-white font-semibold focus:outline-none focus:border-cyan-400">
             </div>
             <div class="bg-slate-950/80 rounded-xl p-3 border border-amber-500/20">
               <span class="text-[11px] text-slate-400 block">Moedas no Período (<span id="customCyclesCount">14</span> ciclos)</span>
@@ -424,7 +602,7 @@
             <i class="fa-solid fa-chart-pie text-fuchsia-400"></i>
             Composição por Ciclo
           </h3>
-          <p class="text-xs text-slate-400 mb-4">Origem das moedas a cada 2,5 minutos</p>
+          <p id="compositionSubtitle" class="text-xs text-slate-400 mb-4">Origem das moedas a cada 2,5 minutos</p>
         </div>
         <div class="relative h-56 w-full flex items-center justify-center">
           <canvas id="compositionChart"></canvas>
@@ -439,7 +617,7 @@
             <span id="legendBonus" class="font-bold text-fuchsia-400">47,2%</span>
           </div>
           <div>
-            <span class="block text-slate-400 text-[10px]">Ticks (10s)</span>
+            <span id="legendTicksLabel" class="block text-slate-400 text-[10px]">Ticks (10s)</span>
             <span id="legendTicks" class="font-bold text-amber-400">5,5%</span>
           </div>
         </div>
@@ -449,14 +627,14 @@
     <!-- SEÇÃO 4: TABELA COMPARATIVA & SIMULADOR DE RNG AO VIVO -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       
-      <!-- Tabela Comparativa Oficial (7 colunas) -->
+      <!-- Tabela Comparativa Dinâmica (7 colunas) -->
       <div class="lg:col-span-7 glass-panel rounded-2xl p-6 overflow-hidden">
         <div class="mb-4">
           <h3 class="font-display text-base font-bold text-white flex items-center gap-2">
             <i class="fa-solid fa-table-list text-cyan-400"></i>
             Matriz Comparativa de Rendimento
           </h3>
-          <p class="text-xs text-slate-400">Resumo consolidado com ticks (450M–600M/ciclo) e gemas (20k–30k/ciclo)</p>
+          <p id="matrixSubtitle" class="text-xs text-slate-400">Resumo consolidado com ticks (450M–600M/ciclo) e gemas (20k–30k/ciclo)</p>
         </div>
 
         <div class="overflow-x-auto">
@@ -464,60 +642,31 @@
             <thead>
               <tr class="border-b border-white/10 text-slate-400 uppercase text-[11px] tracking-wider">
                 <th class="py-3 px-3">Cenário</th>
-                <th class="py-3 px-3">Por Ciclo (2,5m)</th>
-                <th class="py-3 px-3">35 Min (14x)</th>
-                <th class="py-3 px-3">10 Horas (240x)</th>
+                <th id="thCycle" class="py-3 px-3">Por Ciclo (2,5m)</th>
+                <th id="thCustom" class="py-3 px-3">35 Min (14x)</th>
+                <th id="th10h" class="py-3 px-3">10 Horas (240x)</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-white/5">
-              <tr class="hover:bg-white/[0.02]">
-                <td class="py-3 px-3 font-medium text-slate-300">Sem Boost (75% bônus)</td>
-                <td class="py-3 px-3 text-slate-300">3,45B – 3,60B</td>
-                <td class="py-3 px-3 text-slate-200 font-semibold">48,30B – 50,40B</td>
-                <td class="py-3 px-3 text-slate-200 font-semibold">828B – 864B</td>
-              </tr>
-              <tr class="hover:bg-white/[0.02]">
-                <td class="py-3 px-3 font-medium text-indigo-300">Sem Boost (100% bônus)</td>
-                <td class="py-3 px-3 text-indigo-300">3,95B – 4,10B</td>
-                <td class="py-3 px-3 text-indigo-200 font-semibold">55,30B – 57,40B</td>
-                <td class="py-3 px-3 text-indigo-200 font-semibold">948B – 984B</td>
-              </tr>
-              <tr class="bg-fuchsia-500/10 hover:bg-fuchsia-500/15">
-                <td class="py-3 px-3 font-bold text-fuchsia-300">Boost 3x (75% bônus)</td>
-                <td class="py-3 px-3 text-amber-300 font-semibold">9,45B – 9,60B</td>
-                <td class="py-3 px-3 text-amber-300 font-bold">132,30B – 134,40B</td>
-                <td class="py-3 px-3 text-amber-300 font-bold">2,27T – 2,30T</td>
-              </tr>
-              <tr class="bg-amber-500/10 hover:bg-amber-500/15">
-                <td class="py-3 px-3 font-bold text-amber-400">Boost 3x (100% bônus)</td>
-                <td class="py-3 px-3 text-amber-400 font-semibold">10,95B – 11,10B</td>
-                <td class="py-3 px-3 text-amber-400 font-bold">153,30B – 155,40B</td>
-                <td class="py-3 px-3 text-amber-400 font-bold">2,63T – 2,66T</td>
-              </tr>
-              <tr class="hover:bg-white/[0.02]">
-                <td class="py-3 px-3 font-semibold text-cyan-400"><i class="fa-solid fa-gem mr-1"></i> Gemas (Taxa fixa)</td>
-                <td class="py-3 px-3 text-cyan-300">20k – 30k</td>
-                <td class="py-3 px-3 text-cyan-300 font-semibold">280k – 420k</td>
-                <td class="py-3 px-3 text-cyan-300 font-bold">4,80M – 7,20M</td>
-              </tr>
+            <tbody id="comparisonTableBody" class="divide-y divide-white/5">
+              <!-- Preenchido dinamicamente via JS -->
             </tbody>
           </table>
         </div>
       </div>
 
-      <!-- Mini-Simulador RNG de 14 Ciclos (35 min) (5 colunas) -->
+      <!-- Mini-Simulador RNG de Ciclos (5 colunas) -->
       <div class="lg:col-span-5 glass-panel rounded-2xl p-6 flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between gap-2 mb-3">
             <div>
-              <h3 class="font-display text-base font-bold text-white flex items-center gap-2">
+              <h3 id="rngTitle" class="font-display text-base font-bold text-white flex items-center gap-2">
                 <i class="fa-solid fa-dice text-emerald-400"></i>
                 Simulador RNG (35 Min)
               </h3>
-              <p class="text-xs text-slate-400">Testa 14 ciclos reais com a chance configurada</p>
+              <p id="rngSubtitle" class="text-xs text-slate-400">Testa 14 ciclos reais com a chance configurada</p>
             </div>
             <button id="runRngBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-fuchsia-600 to-amber-500 hover:from-fuchsia-500 hover:to-amber-400 text-white shadow-lg shadow-fuchsia-600/25 transition cursor-pointer flex items-center gap-1.5">
-              <i class="fa-solid fa-play"></i> Simular 14x
+              <i class="fa-solid fa-play"></i> <span id="rngBtnText">Simular 14x</span>
             </button>
           </div>
 
@@ -537,7 +686,7 @@
             </div>
           </div>
 
-          <!-- Log dos 14 Ciclos -->
+          <!-- Log dos Ciclos -->
           <div id="rngLogContainer" class="h-44 overflow-y-auto space-y-1.5 pr-1 text-xs">
             <!-- Preenchido via JS -->
           </div>
@@ -549,25 +698,27 @@
   </main>
 
   <script>
-    // Constantes base do jogo (em unidades reais)
-    const BASE_NO_BONUS = 1.5e9;     // 1.5B
-    const BASE_WITH_BONUS = 3.5e9;   // 3.5B
-    const TICK_MIN_BASE = 30e6;      // 30M por tick
-    const TICK_MAX_BASE = 40e6;      // 40M por tick
-    const TICKS_PER_CYCLE = 15;      // 150s / 10s = 15 ticks
-    const GEMS_MIN_CYCLE = 20000;    // 20k
-    const GEMS_MAX_CYCLE = 30000;    // 30k
-    const CYCLE_MINUTES = 2.5;       // 2 min e meio
-
-    // Estado da aplicação
-    const state = {
-      boost3x: true,
-      tripleTicks: false,
-      bonusChance: 75, // %
+    // Valores Padrão Originais
+    const DEFAULT_CONFIG = {
+      cycleMinutes: 2.5,
+      baseNoBonusVal: 1.5,
+      baseNoBonusUnit: 1e9,
+      baseWithBonusVal: 3.5,
+      baseWithBonusUnit: 1e9,
+      boostMultiplier: 3,
+      bonusChance: 75,
+      tickIntervalSec: 10,
+      tickMinM: 30,
+      tickMaxM: 40,
+      gemsMinK: 20,
+      gemsMaxK: 30,
       customMinutes: 35,
-      goalAmount: 1,
-      goalUnit: '1e12'
+      boostActive: true,
+      tripleTicks: false
     };
+
+    // Estado Dinâmico da Aplicação
+    const state = { ...DEFAULT_CONFIG };
 
     // Instâncias dos gráficos
     let growthChartInstance = null;
@@ -575,6 +726,9 @@
 
     // Utilitário de formatação numérica (B, T, M, k)
     function formatNumber(num, isGems = false) {
+      if (num >= 1e15) {
+        return (num / 1e15).toFixed(2).replace('.', ',') + 'Qa';
+      }
       if (num >= 1e12) {
         return (num / 1e12).toFixed(2).replace('.', ',') + 'T';
       }
@@ -590,22 +744,116 @@
       return Math.round(num).toString();
     }
 
+    // Exibe Toast de feedback
+    let toastTimeout = null;
+    function showToast(title, msg) {
+      const toast = document.getElementById('toastNotification');
+      document.getElementById('toastTitle').textContent = title;
+      document.getElementById('toastMsg').textContent = msg;
+
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 3200);
+    }
+
+    // Animação visual nos cards ao recalcular
+    function triggerRecalcAnimation() {
+      document.querySelectorAll('.kpi-card').forEach(card => {
+        card.classList.remove('recalc-pulse');
+        void card.offsetWidth; // força reflow
+        card.classList.add('recalc-pulse');
+      });
+    }
+
+    // Lê os valores do formulário de edição e atualiza o estado
+    function applyEditorInputs() {
+      const cycleMins = Math.max(0.1, parseFloat(document.getElementById('editCycleMins').value) || 2.5);
+      const noBonusVal = Math.max(0, parseFloat(document.getElementById('editBaseNoBonus').value) || 0);
+      const noBonusUnit = parseFloat(document.getElementById('editBaseNoBonusUnit').value) || 1e9;
+      const withBonusVal = Math.max(0, parseFloat(document.getElementById('editBaseWithBonus').value) || 0);
+      const withBonusUnit = parseFloat(document.getElementById('editBaseWithBonusUnit').value) || 1e9;
+      const boostMult = Math.max(1, parseFloat(document.getElementById('editBoostMult').value) || 1);
+      const bonusChance = Math.min(100, Math.max(0, parseFloat(document.getElementById('editBonusChance').value) || 0));
+      const tickInterval = Math.max(1, parseFloat(document.getElementById('editTickInterval').value) || 10);
+      
+      let tickMin = Math.max(0, parseFloat(document.getElementById('editTickMin').value) || 0);
+      let tickMax = Math.max(0, parseFloat(document.getElementById('editTickMax').value) || 0);
+      if (tickMax < tickMin) [tickMin, tickMax] = [tickMax, tickMin];
+
+      let gemsMin = Math.max(0, parseFloat(document.getElementById('editGemsMin').value) || 0);
+      let gemsMax = Math.max(0, parseFloat(document.getElementById('editGemsMax').value) || 0);
+      if (gemsMax < gemsMin) [gemsMin, gemsMax] = [gemsMax, gemsMin];
+
+      const customMins = Math.max(0.5, parseFloat(document.getElementById('editCustomTime').value) || 35);
+
+      // Atualiza estado
+      state.cycleMinutes = cycleMins;
+      state.baseNoBonusVal = noBonusVal;
+      state.baseNoBonusUnit = noBonusUnit;
+      state.baseWithBonusVal = withBonusVal;
+      state.baseWithBonusUnit = withBonusUnit;
+      state.boostMultiplier = boostMult;
+      state.bonusChance = bonusChance;
+      state.tickIntervalSec = tickInterval;
+      state.tickMinM = tickMin;
+      state.tickMaxM = tickMax;
+      state.gemsMinK = gemsMin;
+      state.gemsMaxK = gemsMax;
+      state.customMinutes = customMins;
+
+      // Sincroniza controles rápidos
+      document.getElementById('bonusSlider').value = bonusChance;
+      document.getElementById('customMinutesInput').value = customMins;
+    }
+
+    // Sincroniza o estado atual de volta para os inputs do editor
+    function syncStateToEditorInputs() {
+      document.getElementById('editCycleMins').value = state.cycleMinutes;
+      document.getElementById('editBaseNoBonus').value = state.baseNoBonusVal;
+      document.getElementById('editBaseNoBonusUnit').value = state.baseNoBonusUnit;
+      document.getElementById('editBaseWithBonus').value = state.baseWithBonusVal;
+      document.getElementById('editBaseWithBonusUnit').value = state.baseWithBonusUnit;
+      document.getElementById('editBoostMult').value = state.boostMultiplier;
+      document.getElementById('editBonusChance').value = state.bonusChance;
+      document.getElementById('editTickInterval').value = state.tickIntervalSec;
+      document.getElementById('editTickMin').value = state.tickMinM;
+      document.getElementById('editTickMax').value = state.tickMaxM;
+      document.getElementById('editGemsMin').value = state.gemsMinK;
+      document.getElementById('editGemsMax').value = state.gemsMaxK;
+      document.getElementById('editCustomTime').value = state.customMinutes;
+    }
+
     // Calcula métricas por ciclo com base nas opções atuais
     function getCycleMetrics(overrideBoost = null, overrideChance = null) {
-      const useBoost = overrideBoost !== null ? overrideBoost : state.boost3x;
+      const useBoost = overrideBoost !== null ? overrideBoost : state.boostActive;
       const chance = (overrideChance !== null ? overrideChance : state.bonusChance) / 100;
-      const mult = useBoost ? 3 : 1;
-      const tickMult = (useBoost && state.tripleTicks) ? 3 : 1;
+      const mult = useBoost ? state.boostMultiplier : 1;
+      const tickMult = (useBoost && state.tripleTicks) ? state.boostMultiplier : 1;
 
-      const cycleNoBonus = BASE_NO_BONUS * mult;
-      const cycleWithBonus = BASE_WITH_BONUS * mult;
+      const baseNoBonusRaw = state.baseNoBonusVal * state.baseNoBonusUnit;
+      const baseWithBonusRaw = state.baseWithBonusVal * state.baseWithBonusUnit;
+
+      const cycleNoBonus = baseNoBonusRaw * mult;
+      const cycleWithBonus = baseWithBonusRaw * mult;
       const cycleRewardAvg = cycleNoBonus * (1 - chance) + cycleWithBonus * chance;
 
-      const ticksMin = TICK_MIN_BASE * TICKS_PER_CYCLE * tickMult;
-      const ticksMax = TICK_MAX_BASE * TICKS_PER_CYCLE * tickMult;
+      const cycleSeconds = state.cycleMinutes * 60;
+      const ticksPerCycle = cycleSeconds / state.tickIntervalSec;
+
+      const ticksMin = (state.tickMinM * 1e6) * ticksPerCycle * tickMult;
+      const ticksMax = (state.tickMaxM * 1e6) * ticksPerCycle * tickMult;
       const ticksAvg = (ticksMin + ticksMax) / 2;
 
+      const gemsMin = state.gemsMinK * 1000;
+      const gemsMax = state.gemsMaxK * 1000;
+
       return {
+        ticksPerCycle,
         cycleNoBonus,
         cycleWithBonus,
         cycleRewardAvg,
@@ -616,19 +864,31 @@
         totalMax: cycleRewardAvg + ticksMax,
         totalAvg: cycleRewardAvg + ticksAvg,
         max100Min: cycleWithBonus + ticksMin,
-        max100Max: cycleWithBonus + ticksMax
+        max100Max: cycleWithBonus + ticksMax,
+        gemsMin,
+        gemsMax
       };
     }
 
-    // Atualiza todos os cards, textos e calculadora
+    // Atualiza todos os cards, textos, tabela e calculadora
     function updateDashboard() {
       const m = getCycleMetrics();
+      const multLabel = `${state.boostMultiplier}x`;
+
+      // Cabeçalho
+      const cycleSec = Math.round(state.cycleMinutes * 60);
+      const ticksRounded = Number.isInteger(m.ticksPerCycle) ? m.ticksPerCycle : m.ticksPerCycle.toFixed(1);
+      document.getElementById('headerSummaryText').innerHTML = `
+        Ciclo: <span class="text-slate-200 font-semibold">${state.cycleMinutes}m (${cycleSec}s)</span> • 
+        Ticks: <span class="text-amber-400 font-semibold">${ticksRounded}x a cada ${state.tickIntervalSec}s</span> • 
+        Gemas: <span class="text-cyan-400 font-semibold">${state.gemsMinK}k–${state.gemsMaxK}k/ciclo</span>
+      `;
 
       // Badges do Header
       const badge = document.getElementById('statusBoostBadge');
-      if (state.boost3x) {
+      if (state.boostActive) {
         badge.className = "px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide uppercase bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 flex items-center gap-2 shadow-[0_0_15px_rgba(217,70,239,0.25)]";
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-ping"></span> Boost 3x Ativo`;
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-ping"></span> Boost ${multLabel} Ativo`;
       } else {
         badge.className = "px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide uppercase bg-slate-800 text-slate-300 border border-white/10 flex items-center gap-2";
         badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span> Sem Boost (1x)`;
@@ -636,38 +896,103 @@
       document.getElementById('headerBonusChance').textContent = `${state.bonusChance}%`;
       document.getElementById('bonusChanceLabel').textContent = `${state.bonusChance}%`;
 
+      // Textos dinâmicos dos controles rápidos
+      document.getElementById('quickBoostTitle').innerHTML = `<i class="fa-solid fa-rocket text-fuchsia-400"></i> Boost ${multLabel} de Moedas`;
+      document.getElementById('quickBoostDesc').textContent = `Multiplica ciclo por ${multLabel} (${formatNumber(state.baseNoBonusVal * state.baseNoBonusUnit * state.boostMultiplier)} / ${formatNumber(state.baseWithBonusVal * state.baseWithBonusUnit * state.boostMultiplier)})`;
+      
+      const boostedTickMin = state.tickMinM * state.boostMultiplier;
+      const boostedTickMax = state.tickMaxM * state.boostMultiplier;
+      document.getElementById('quickTripleTicksText').innerHTML = `Boost ${multLabel} também multiplica os Ticks (<span class="text-amber-400 font-semibold">${boostedTickMin}M–${boostedTickMax}M</span>)`;
+
       // Info dentro do painel de controle
       document.getElementById('infoNoBonus').textContent = formatNumber(m.cycleNoBonus);
       document.getElementById('infoWithBonus').textContent = formatNumber(m.cycleWithBonus);
 
       // KPI 1: Por Ciclo
+      document.getElementById('kpiCycleTitle').textContent = `Média / Ciclo (${state.cycleMinutes} min)`;
       document.getElementById('kpiCycleAvg').textContent = `${formatNumber(m.totalMin)} – ${formatNumber(m.totalMax)}`;
+      document.getElementById('kpiTicksSub').textContent = `Ciclo + ${ticksRounded} Ticks`;
       document.getElementById('kpiCycleMax').textContent = `100%: ${formatNumber(m.max100Min)}–${formatNumber(m.max100Max)}`;
 
-      // KPI 2: 35 Minutos (14 ciclos)
-      const c35 = 14;
-      document.getElementById('kpi35mAvg').textContent = `${formatNumber(m.totalMin * c35)} – ${formatNumber(m.totalMax * c35)}`;
-      document.getElementById('kpi35mMax').textContent = `${formatNumber(m.max100Min * c35)} – ${formatNumber(m.max100Max * c35)}`;
+      // KPI 2: Tempo Personalizado (Padrão 35m)
+      const customCycles = state.customMinutes / state.cycleMinutes;
+      const customCyclesLabel = Number.isInteger(customCycles) ? customCycles : customCycles.toFixed(1);
+      document.getElementById('kpiCustomTitle').textContent = `Em ${state.customMinutes} Min (${customCyclesLabel} Ciclos)`;
+      document.getElementById('kpi35mAvg').textContent = `${formatNumber(m.totalMin * customCycles)} – ${formatNumber(m.totalMax * customCycles)}`;
+      document.getElementById('kpi35mMax').textContent = `${formatNumber(m.max100Min * customCycles)} – ${formatNumber(m.max100Max * customCycles)}`;
 
-      // KPI 3: 10 Horas (240 ciclos)
-      const c10h = 240;
+      // KPI 3: 10 Horas (600 min)
+      const c10h = 600 / state.cycleMinutes;
+      const c10hLabel = Number.isInteger(c10h) ? c10h : c10h.toFixed(1);
+      document.getElementById('kpi10hTitle').textContent = `Em 10 Horas (${c10hLabel} Ciclos)`;
       document.getElementById('kpi10hAvg').textContent = `${formatNumber(m.totalMin * c10h)} – ${formatNumber(m.totalMax * c10h)}`;
       document.getElementById('kpi10hMax').textContent = `${formatNumber(m.max100Min * c10h)} – ${formatNumber(m.max100Max * c10h)}`;
 
       // KPI 4: Gemas
-      document.getElementById('kpiGems10h').textContent = `${formatNumber(GEMS_MIN_CYCLE * c10h, true)} – ${formatNumber(GEMS_MAX_CYCLE * c10h, true)}`;
+      document.getElementById('kpiGems10h').textContent = `${formatNumber(m.gemsMin * c10h, true)} – ${formatNumber(m.gemsMax * c10h, true)}`;
+      document.getElementById('kpiGemsCustom').textContent = `${state.customMinutes}m: ${formatNumber(m.gemsMin * customCycles, true)} – ${formatNumber(m.gemsMax * customCycles, true)}`;
 
       // Simulador de Tempo Customizado
-      const customCycles = state.customMinutes / CYCLE_MINUTES;
-      document.getElementById('customCyclesCount').textContent = Number.isInteger(customCycles) ? customCycles : customCycles.toFixed(1);
+      document.getElementById('customCyclesCount').textContent = customCyclesLabel;
       document.getElementById('customCoinsResult').textContent = `${formatNumber(m.totalMin * customCycles)} – ${formatNumber(m.totalMax * customCycles)}`;
-      document.getElementById('customGemsResult').textContent = `${formatNumber(GEMS_MIN_CYCLE * customCycles, true)} – ${formatNumber(GEMS_MAX_CYCLE * customCycles, true)}`;
+      document.getElementById('customGemsResult').textContent = `${formatNumber(m.gemsMin * customCycles, true)} – ${formatNumber(m.gemsMax * customCycles, true)}`;
+
+      // Atualiza Tabela Comparativa Dinâmica
+      updateComparisonTable(customCycles, customCyclesLabel, c10h, c10hLabel, m);
 
       // Calculadora de Meta
       updateGoalCalculator(m);
 
       // Atualiza Gráficos
       updateCharts(m);
+    }
+
+    // Atualiza a Matriz Comparativa com base nos parâmetros editados
+    function updateComparisonTable(customCycles, customCyclesLabel, c10h, c10hLabel, currentMetrics) {
+      const multLabel = `${state.boostMultiplier}x`;
+      document.getElementById('matrixSubtitle').textContent = `Resumo consolidado com ticks (${formatNumber(currentMetrics.ticksMin)}–${formatNumber(currentMetrics.ticksMax)}/ciclo) e gemas (${state.gemsMinK}k–${state.gemsMaxK}k/ciclo)`;
+      document.getElementById('thCycle').textContent = `Por Ciclo (${state.cycleMinutes}m)`;
+      document.getElementById('thCustom').textContent = `${state.customMinutes} Min (${customCyclesLabel}x)`;
+      document.getElementById('th10h').textContent = `10 Horas (${c10hLabel}x)`;
+
+      const noBoostCur = getCycleMetrics(false, state.bonusChance);
+      const noBoost100 = getCycleMetrics(false, 100);
+      const boostCur = getCycleMetrics(true, state.bonusChance);
+      const boost100 = getCycleMetrics(true, 100);
+
+      const tbody = document.getElementById('comparisonTableBody');
+      tbody.innerHTML = `
+        <tr class="hover:bg-white/[0.02]">
+          <td class="py-3 px-3 font-medium text-slate-300">Sem Boost (${state.bonusChance}% bônus)</td>
+          <td class="py-3 px-3 text-slate-300">${formatNumber(noBoostCur.totalMin)} – ${formatNumber(noBoostCur.totalMax)}</td>
+          <td class="py-3 px-3 text-slate-200 font-semibold">${formatNumber(noBoostCur.totalMin * customCycles)} – ${formatNumber(noBoostCur.totalMax * customCycles)}</td>
+          <td class="py-3 px-3 text-slate-200 font-semibold">${formatNumber(noBoostCur.totalMin * c10h)} – ${formatNumber(noBoostCur.totalMax * c10h)}</td>
+        </tr>
+        <tr class="hover:bg-white/[0.02]">
+          <td class="py-3 px-3 font-medium text-indigo-300">Sem Boost (100% bônus)</td>
+          <td class="py-3 px-3 text-indigo-300">${formatNumber(noBoost100.totalMin)} – ${formatNumber(noBoost100.totalMax)}</td>
+          <td class="py-3 px-3 text-indigo-200 font-semibold">${formatNumber(noBoost100.totalMin * customCycles)} – ${formatNumber(noBoost100.totalMax * customCycles)}</td>
+          <td class="py-3 px-3 text-indigo-200 font-semibold">${formatNumber(noBoost100.totalMin * c10h)} – ${formatNumber(noBoost100.totalMax * c10h)}</td>
+        </tr>
+        <tr class="bg-fuchsia-500/10 hover:bg-fuchsia-500/15">
+          <td class="py-3 px-3 font-bold text-fuchsia-300">Boost ${multLabel} (${state.bonusChance}% bônus)</td>
+          <td class="py-3 px-3 text-amber-300 font-semibold">${formatNumber(boostCur.totalMin)} – ${formatNumber(boostCur.totalMax)}</td>
+          <td class="py-3 px-3 text-amber-300 font-bold">${formatNumber(boostCur.totalMin * customCycles)} – ${formatNumber(boostCur.totalMax * customCycles)}</td>
+          <td class="py-3 px-3 text-amber-300 font-bold">${formatNumber(boostCur.totalMin * c10h)} – ${formatNumber(boostCur.totalMax * c10h)}</td>
+        </tr>
+        <tr class="bg-amber-500/10 hover:bg-amber-500/15">
+          <td class="py-3 px-3 font-bold text-amber-400">Boost ${multLabel} (100% bônus)</td>
+          <td class="py-3 px-3 text-amber-400 font-semibold">${formatNumber(boost100.totalMin)} – ${formatNumber(boost100.totalMax)}</td>
+          <td class="py-3 px-3 text-amber-400 font-bold">${formatNumber(boost100.totalMin * customCycles)} – ${formatNumber(boost100.totalMax * customCycles)}</td>
+          <td class="py-3 px-3 text-amber-400 font-bold">${formatNumber(boost100.totalMin * c10h)} – ${formatNumber(boost100.totalMax * c10h)}</td>
+        </tr>
+        <tr class="hover:bg-white/[0.02]">
+          <td class="py-3 px-3 font-semibold text-cyan-400"><i class="fa-solid fa-gem mr-1"></i> Gemas (Taxa fixa)</td>
+          <td class="py-3 px-3 text-cyan-300">${formatNumber(currentMetrics.gemsMin, true)} – ${formatNumber(currentMetrics.gemsMax, true)}</td>
+          <td class="py-3 px-3 text-cyan-300 font-semibold">${formatNumber(currentMetrics.gemsMin * customCycles, true)} – ${formatNumber(currentMetrics.gemsMax * customCycles, true)}</td>
+          <td class="py-3 px-3 text-cyan-300 font-bold">${formatNumber(currentMetrics.gemsMin * c10h, true)} – ${formatNumber(currentMetrics.gemsMax * c10h, true)}</td>
+        </tr>
+      `;
     }
 
     // Lógica da Calculadora de Meta
@@ -682,8 +1007,8 @@
 
       if (unit === 'gems_k' || unit === 'gems_m') {
         targetValue = amount * (unit === 'gems_k' ? 1e3 : 1e6);
-        rateMin = GEMS_MIN_CYCLE;
-        rateMax = GEMS_MAX_CYCLE;
+        rateMin = metrics.gemsMin;
+        rateMax = metrics.gemsMax;
         rateAvg = (rateMin + rateMax) / 2;
       } else {
         targetValue = amount * parseFloat(unit);
@@ -703,9 +1028,9 @@
       const cyclesFastest = targetValue / rateMax;
       const cyclesSlowest = targetValue / rateMin;
 
-      document.getElementById('goalTimeResult').textContent = formatDuration(cyclesAvg * CYCLE_MINUTES);
+      document.getElementById('goalTimeResult').textContent = formatDuration(cyclesAvg * state.cycleMinutes);
       document.getElementById('goalCyclesResult').textContent = `~${Math.ceil(cyclesAvg)} ciclos`;
-      document.getElementById('goalRangeResult').textContent = `${formatDuration(cyclesFastest * CYCLE_MINUTES)} – ${formatDuration(cyclesSlowest * CYCLE_MINUTES)}`;
+      document.getElementById('goalRangeResult').textContent = `${formatDuration(cyclesFastest * state.cycleMinutes)} – ${formatDuration(cyclesSlowest * state.cycleMinutes)}`;
     }
 
     function formatDuration(totalMinutes) {
@@ -724,24 +1049,34 @@
     // Inicializa e atualiza os gráficos Chart.js
     function updateCharts(metrics) {
       const hoursLabels = ['0h', '1h', '2h', '3h', '4h', '5h', '6h', '7h', '8h', '9h', '10h'];
-      const cyclesPerHour = 24; // 60 / 2.5
+      const cyclesPerHour = 60 / state.cycleMinutes;
+      const multLabel = `${state.boostMultiplier}x`;
 
       const noBoostMetrics = getCycleMetrics(false, state.bonusChance);
       const boostMetrics = getCycleMetrics(true, state.bonusChance);
       const boost100Metrics = getCycleMetrics(true, 100);
 
-      const dataNoBoost = hoursLabels.map((_, h) => (noBoostMetrics.totalAvg * cyclesPerHour * h) / 1e12);
-      const dataBoostCurrent = hoursLabels.map((_, h) => (boostMetrics.totalAvg * cyclesPerHour * h) / 1e12);
-      const dataBoost100 = hoursLabels.map((_, h) => (boost100Metrics.totalAvg * cyclesPerHour * h) / 1e12);
+      // Escala dinâmica (T ou B dependendo do volume em 10h)
+      const max10hVal = boost100Metrics.totalAvg * cyclesPerHour * 10;
+      const useTrillions = max10hVal >= 1e12;
+      const divisor = useTrillions ? 1e12 : 1e9;
+      const unitSuffix = useTrillions ? 'T' : 'B';
+
+      const dataNoBoost = hoursLabels.map((_, h) => (noBoostMetrics.totalAvg * cyclesPerHour * h) / divisor);
+      const dataBoostCurrent = hoursLabels.map((_, h) => (boostMetrics.totalAvg * cyclesPerHour * h) / divisor);
+      const dataBoost100 = hoursLabels.map((_, h) => (boost100Metrics.totalAvg * cyclesPerHour * h) / divisor);
 
       // 1. Gráfico de Crescimento (Linha)
       const ctxGrowth = document.getElementById('growthChart').getContext('2d');
       if (growthChartInstance) {
         growthChartInstance.data.datasets[0].data = dataBoost100;
+        growthChartInstance.data.datasets[0].label = `Boost ${multLabel} (100% Bônus)`;
         growthChartInstance.data.datasets[1].data = dataBoostCurrent;
-        growthChartInstance.data.datasets[1].label = `Boost 3x (${state.bonusChance}% Bônus)`;
+        growthChartInstance.data.datasets[1].label = `Boost ${multLabel} (${state.bonusChance}% Bônus)`;
         growthChartInstance.data.datasets[2].data = dataNoBoost;
         growthChartInstance.data.datasets[2].label = `Sem Boost (${state.bonusChance}% Bônus)`;
+        growthChartInstance.options.plugins.tooltip.callbacks.label = (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2).replace('.', ',')}${unitSuffix}`;
+        growthChartInstance.options.scales.y.ticks.callback = (val) => val.toFixed(1).replace('.', ',') + unitSuffix;
         growthChartInstance.update();
       } else {
         growthChartInstance = new Chart(ctxGrowth, {
@@ -750,7 +1085,7 @@
             labels: hoursLabels,
             datasets: [
               {
-                label: 'Boost 3x (100% Bônus)',
+                label: `Boost ${multLabel} (100% Bônus)`,
                 data: dataBoost100,
                 borderColor: '#fbbf24',
                 backgroundColor: 'rgba(251, 191, 36, 0.1)',
@@ -760,7 +1095,7 @@
                 pointRadius: 3
               },
               {
-                label: `Boost 3x (${state.bonusChance}% Bônus)`,
+                label: `Boost ${multLabel} (${state.bonusChance}% Bônus)`,
                 data: dataBoostCurrent,
                 borderColor: '#d946ef',
                 backgroundColor: 'rgba(217, 70, 239, 0.18)',
@@ -796,7 +1131,7 @@
                 borderColor: 'rgba(255,255,255,0.15)',
                 borderWidth: 1,
                 callbacks: {
-                  label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2).replace('.', ',')}T`
+                  label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2).replace('.', ',')}${unitSuffix}`
                 }
               }
             },
@@ -810,7 +1145,7 @@
                 ticks: {
                   color: '#94a3b8',
                   font: { size: 11 },
-                  callback: (val) => val.toFixed(1).replace('.', ',') + 'T'
+                  callback: (val) => val.toFixed(1).replace('.', ',') + unitSuffix
                 }
               }
             }
@@ -819,10 +1154,13 @@
       }
 
       // 2. Gráfico de Composição do Ciclo (Doughnut)
+      document.getElementById('compositionSubtitle').textContent = `Origem das moedas a cada ${state.cycleMinutes} minutos`;
+      document.getElementById('legendTicksLabel').textContent = `Ticks (${state.tickIntervalSec}s)`;
+
       const basePart = metrics.cycleNoBonus;
-      const bonusPart = (metrics.cycleWithBonus - metrics.cycleNoBonus) * (state.bonusChance / 100);
+      const bonusPart = Math.max(0, (metrics.cycleWithBonus - metrics.cycleNoBonus) * (state.bonusChance / 100));
       const ticksPart = metrics.ticksAvg;
-      const totalPart = basePart + bonusPart + ticksPart;
+      const totalPart = Math.max(1, basePart + bonusPart + ticksPart);
 
       document.getElementById('legendBase').textContent = ((basePart / totalPart) * 100).toFixed(1) + '%';
       document.getElementById('legendBonus').textContent = ((bonusPart / totalPart) * 100).toFixed(1) + '%';
@@ -830,15 +1168,15 @@
 
       const ctxComp = document.getElementById('compositionChart').getContext('2d');
       if (compositionChartInstance) {
-        compositionChartInstance.data.datasets[0].data = [basePart / 1e9, bonusPart / 1e9, ticksPart / 1e9];
+        compositionChartInstance.data.datasets[0].data = [basePart, bonusPart, ticksPart];
         compositionChartInstance.update();
       } else {
         compositionChartInstance = new Chart(ctxComp, {
           type: 'doughnut',
           data: {
-            labels: ['Recompensa Base', 'Extra do Bônus', 'Ticks (15x 10s)'],
+            labels: ['Recompensa Base', 'Extra do Bônus', 'Ticks'],
             datasets: [{
-              data: [basePart / 1e9, bonusPart / 1e9, ticksPart / 1e9],
+              data: [basePart, bonusPart, ticksPart],
               backgroundColor: ['#6366f1', '#d946ef', '#fbbf24'],
               borderColor: '#0f172a',
               borderWidth: 3,
@@ -854,7 +1192,7 @@
               tooltip: {
                 backgroundColor: 'rgba(15, 23, 42, 0.95)',
                 callbacks: {
-                  label: (ctx) => `${ctx.label}: ${ctx.parsed.toFixed(2).replace('.', ',')}B`
+                  label: (ctx) => `${ctx.label}: ${formatNumber(ctx.parsed)}`
                 }
               }
             }
@@ -863,24 +1201,29 @@
       }
     }
 
-    // Simulador de RNG de 14 ciclos (35 minutos)
+    // Simulador de RNG dinâmico baseado no tempo personalizado
     function runRngSimulation() {
       const m = getCycleMetrics();
       const container = document.getElementById('rngLogContainer');
       container.innerHTML = '';
 
+      const numCycles = Math.max(1, Math.min(100, Math.round(state.customMinutes / state.cycleMinutes)));
+      document.getElementById('rngTitle').innerHTML = `<i class="fa-solid fa-dice text-emerald-400"></i> Simulador RNG (${state.customMinutes} Min)`;
+      document.getElementById('rngSubtitle').textContent = `Testa ${numCycles} ciclos reais com ${state.bonusChance}% de chance`;
+      document.getElementById('rngBtnText').textContent = `Simular ${numCycles}x`;
+
       let totalCoins = 0;
       let totalGems = 0;
       let bonusCount = 0;
 
-      for (let i = 1; i <= 14; i++) {
+      for (let i = 1; i <= numCycles; i++) {
         const rolledBonus = (Math.random() * 100) < state.bonusChance;
         if (rolledBonus) bonusCount++;
 
         const cycleBase = rolledBonus ? m.cycleWithBonus : m.cycleNoBonus;
         const randomTicks = m.ticksMin + Math.random() * (m.ticksMax - m.ticksMin);
         const cycleTotal = cycleBase + randomTicks;
-        const cycleGems = Math.floor(GEMS_MIN_CYCLE + Math.random() * (GEMS_MAX_CYCLE - GEMS_MIN_CYCLE + 1));
+        const cycleGems = Math.floor(m.gemsMin + Math.random() * (m.gemsMax - m.gemsMin + 1));
 
         totalCoins += cycleTotal;
         totalGems += cycleGems;
@@ -909,14 +1252,38 @@
         container.appendChild(row);
       }
 
-      document.getElementById('rngBonusHits').textContent = `${bonusCount} / 14`;
+      document.getElementById('rngBonusHits').textContent = `${bonusCount} / ${numCycles}`;
       document.getElementById('rngTotalCoins').textContent = formatNumber(totalCoins);
       document.getElementById('rngTotalGems').textContent = formatNumber(totalGems, true);
     }
 
-    // Event Listeners
+    // Botão Principal: RECALCULAR FARM COMPLETO
+    document.getElementById('recalculateAllBtn').addEventListener('click', () => {
+      applyEditorInputs();
+      updateDashboard();
+      runRngSimulation();
+      triggerRecalcAnimation();
+      showToast('Farm Recalculado!', 'Todos os KPIs, gráficos, tabela e simulador RNG foram atualizados.');
+    });
+
+    // Botão Restaurar Valores Padrão (no Editor)
+    document.getElementById('restoreDefaultsBtn').addEventListener('click', () => {
+      Object.assign(state, DEFAULT_CONFIG);
+      syncStateToEditorInputs();
+      document.getElementById('boostToggle').checked = state.boostActive;
+      document.getElementById('tripleTicksCheck').checked = state.tripleTicks;
+      document.getElementById('bonusSlider').value = state.bonusChance;
+      document.getElementById('customMinutesInput').value = state.customMinutes;
+      
+      updateDashboard();
+      runRngSimulation();
+      triggerRecalcAnimation();
+      showToast('Padrões Restaurados!', 'Os valores originais do farm foram reestabelecidos.');
+    });
+
+    // Event Listeners dos Controles Rápidos
     document.getElementById('boostToggle').addEventListener('change', (e) => {
-      state.boost3x = e.target.checked;
+      state.boostActive = e.target.checked;
       updateDashboard();
     });
 
@@ -927,6 +1294,7 @@
 
     document.getElementById('bonusSlider').addEventListener('input', (e) => {
       state.bonusChance = parseInt(e.target.value, 10);
+      document.getElementById('editBonusChance').value = state.bonusChance;
       updateDashboard();
     });
 
@@ -934,6 +1302,7 @@
       const val = parseFloat(e.target.value);
       if (val > 0) {
         state.customMinutes = val;
+        document.getElementById('editCustomTime').value = val;
         updateDashboard();
       }
     });
@@ -948,7 +1317,9 @@
         const mins = parseFloat(btn.dataset.mins);
         state.customMinutes = mins;
         document.getElementById('customMinutesInput').value = mins;
+        document.getElementById('editCustomTime').value = mins;
         updateDashboard();
+        runRngSimulation();
       });
     });
 
@@ -966,10 +1337,8 @@
     document.getElementById('runRngBtn').addEventListener('click', runRngSimulation);
 
     document.getElementById('resetBtn').addEventListener('click', () => {
-      state.boost3x = true;
-      state.tripleTicks = false;
-      state.bonusChance = 75;
-      state.customMinutes = 35;
+      Object.assign(state, DEFAULT_CONFIG);
+      syncStateToEditorInputs();
 
       document.getElementById('boostToggle').checked = true;
       document.getElementById('tripleTicksCheck').checked = false;
@@ -977,10 +1346,12 @@
       document.getElementById('customMinutesInput').value = 35;
       updateDashboard();
       runRngSimulation();
+      triggerRecalcAnimation();
     });
 
     // Inicialização
     window.addEventListener('DOMContentLoaded', () => {
+      syncStateToEditorInputs();
       updateDashboard();
       runRngSimulation();
     });
