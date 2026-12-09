@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Farm Analytics // Moedas & Gemas</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Chart.js para visualizações gráficas -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- FontAwesome para ícones gamer -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  
+  <!-- Google Fonts: Inter & Orbitron -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Orbitron', 'sans-serif'],
+          },
+          colors: {
+            cyber: {
+              bg: '#07080f',
+              card: 'rgba(17, 21, 38, 0.72)',
+              border: 'rgba(99, 102, 241, 0.25)',
+              gold: '#fbbf24',
+              amber: '#f59e0b',
+              cyan: '#06b6d4',
+              magenta: '#d946ef',
+              purple: '#9333ea',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #07080f;
+      background-image: 
+        radial-gradient(circle at 12% 18%, rgba(217, 70, 239, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 88% 22%, rgba(6, 182, 212, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(245, 158, 11, 0.08) 0%, transparent 45%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+
+    /* Efeito Glassmorphism e bordas neon */
+    .glass-panel {
+      background: rgba(15, 19, 34, 0.75);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .glass-panel:hover {
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .glow-gold {
+      box-shadow: 0 0 22px rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .glow-cyan {
+      box-shadow: 0 0 22px rgba(6, 182, 212, 0.14);
+      border-color: rgba(6, 182, 212, 0.35);
+    }
+
+    .glow-magenta {
+      box-shadow: 0 0 24px rgba(217, 70, 239, 0.18);
+      border-color: rgba(217, 70, 239, 0.4);
+    }
+
+    /* Custom Range Slider */
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      background: transparent;
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #fbbf24;
+      cursor: pointer;
+      margin-top: -7px;
+      box-shadow: 0 0 12px #fbbf24;
+      border: 2px solid #fff;
+    }
+
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 6px;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+    }
+
+    /* Toggle Switch */
+    .toggle-checkbox:checked {
+      right: 0;
+      border-color: #d946ef;
+    }
+    .toggle-checkbox:checked + .toggle-label {
+      background: linear-gradient(90deg, #9333ea, #d946ef);
+      box-shadow: 0 0 15px rgba(217, 70, 239, 0.5);
+    }
+
+    /* Scrollbar personalizada */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0e1a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-fuchsia-500 selection:text-white pb-12">
+
+  <!-- Cabeçalho Principal -->
+  <header class="border-b border-white/10 bg-slate-950/70 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 via-fuchsia-600 to-cyan-500 p-[2px]">
+          <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
+            <i class="fa-solid fa-bolt text-amber-400 text-lg"></i>
+          </div>
+        </div>
+        <div>
+          <h1 class="font-display text-lg sm:text-xl font-bold tracking-wider bg-gradient-to-r from-amber-300 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">
+            FARM TELEMETRY // PRO
+          </h1>
+          <p class="text-xs text-slate-400">Ciclo: <span class="text-slate-200 font-semibold">2m 30s (150s)</span> • Ticks: <span class="text-amber-400 font-semibold">15x a cada 10s</span> • Gemas: <span class="text-cyan-400 font-semibold">20k–30k/ciclo</span></p>
+        </div>
+      </div>
+
+      <!-- Status Pill -->
+      <div class="flex items-center gap-3">
+        <span id="statusBoostBadge" class="px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide uppercase bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 flex items-center gap-2 shadow-[0_0_15px_rgba(217,70,239,0.25)]">
+          <span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-ping"></span>
+          Boost 3x Ativo
+        </span>
+        <span class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+          Bônus: <span id="headerBonusChance">75%</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+    <!-- SEÇÃO 1: KPIs PRINCIPAIS EM DESTAQUE -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1: Média por Ciclo -->
+      <div class="glass-panel rounded-2xl p-5 glow-gold relative overflow-hidden">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Média / Ciclo (2,5 min)</span>
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+            <i class="fa-solid fa-coins"></i>
+          </div>
+        </div>
+        <div id="kpiCycleAvg" class="font-display text-2xl sm:text-3xl font-bold text-amber-400">
+          9,45B – 9,60B
+        </div>
+        <div class="mt-2 text-xs text-slate-400 flex items-center justify-between">
+          <span>Ciclo + 15 Ticks</span>
+          <span id="kpiCycleMax" class="text-amber-300/90 font-medium">100%: 10,95B–11,10B</span>
+        </div>
+      </div>
+
+      <!-- KPI 2: Total em 35 Minutos (14 ciclos) -->
+      <div class="glass-panel rounded-2xl p-5 glow-magenta relative overflow-hidden">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Em 35 Min (14 Ciclos)</span>
+          <div class="w-9 h-9 rounded-xl bg-fuchsia-500/15 text-fuchsia-400 flex items-center justify-center">
+            <i class="fa-solid fa-stopwatch"></i>
+          </div>
+        </div>
+        <div id="kpi35mAvg" class="font-display text-2xl sm:text-3xl font-bold text-white">
+          132,30B – 134,40B
+        </div>
+        <div class="mt-2 text-xs text-slate-400 flex items-center justify-between">
+          <span>Até 100% bônus:</span>
+          <span id="kpi35mMax" class="text-fuchsia-300 font-semibold">153,30B – 155,40B</span>
+        </div>
+      </div>
+
+      <!-- KPI 3: Total em 10 Horas (240 ciclos) -->
+      <div class="glass-panel rounded-2xl p-5 glow-gold relative overflow-hidden">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Em 10 Horas (240 Ciclos)</span>
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+            <i class="fa-solid fa-crown"></i>
+          </div>
+        </div>
+        <div id="kpi10hAvg" class="font-display text-2xl sm:text-3xl font-bold text-amber-300">
+          2,27T – 2,30T
+        </div>
+        <div class="mt-2 text-xs text-slate-400 flex items-center justify-between">
+          <span>Até 100% bônus:</span>
+          <span id="kpi10hMax" class="text-amber-400 font-semibold">2,63T – 2,66T</span>
+        </div>
+      </div>
+
+      <!-- KPI 4: Gemas Estimadas -->
+      <div class="glass-panel rounded-2xl p-5 glow-cyan relative overflow-hidden">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Gemas Estimadas</span>
+          <div class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+            <i class="fa-solid fa-gem"></i>
+          </div>
+        </div>
+        <div id="kpiGems10h" class="font-display text-2xl sm:text-3xl font-bold text-cyan-400">
+          4,80M – 7,20M
+        </div>
+        <div class="mt-2 text-xs text-slate-400 flex items-center justify-between">
+          <span>Em 10 horas (240x)</span>
+          <span class="text-cyan-300 font-semibold">35m: 280k – 420k</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 2: SIMULADOR INTERATIVO & CALCULADORA DE METAS -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Painel de Controles (7 colunas) -->
+      <div class="lg:col-span-7 glass-panel rounded-2xl p-6 space-y-6">
+        <div class="flex items-center justify-between border-b border-white/10 pb-4">
+          <div>
+            <h2 class="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-sliders text-fuchsia-400"></i>
+              Configuração do Simulador
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Ajuste os multiplicadores e veja o impacto imediato nos resultados</p>
+          </div>
+          <button id="resetBtn" class="text-xs px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition cursor-pointer">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Resetar Padrão
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Toggle Boost 3x -->
+          <div class="bg-slate-900/70 rounded-xl p-4 border border-white/5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-sm font-bold text-white flex items-center gap-2">
+                  <i class="fa-solid fa-rocket text-fuchsia-400"></i> Boost 3x de Moedas
+                </span>
+                <p class="text-xs text-slate-400 mt-1">Triplica recompensa do ciclo (4,5B / 10,5B)</p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="boostToggle" class="sr-only peer" checked>
+                <div class="w-12 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-fuchsia-600 shadow-inner"></div>
+              </label>
+            </div>
+
+            <!-- Checkbox Ticks Triplicados -->
+            <div class="mt-4 pt-3 border-t border-white/5">
+              <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                <input type="checkbox" id="tripleTicksCheck" class="w-4 h-4 rounded accent-fuchsia-500 bg-slate-800 border-slate-600">
+                <span class="text-xs text-slate-300">Boost 3x também triplica os Ticks (<span class="text-amber-400 font-semibold">90M–120M</span>)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Slider Chance de Bônus -->
+          <div class="bg-slate-900/70 rounded-xl p-4 border border-white/5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-bold text-white flex items-center gap-2">
+                  <i class="fa-solid fa-clover text-emerald-400"></i> Chance de Bônus
+                </span>
+                <span id="bonusChanceLabel" class="font-display text-base font-bold px-2.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  75%
+                </span>
+              </div>
+              <input type="range" id="bonusSlider" min="0" max="100" value="75" class="my-2">
+              <div class="flex justify-between text-[11px] text-slate-400">
+                <span>0% (Sem bônus)</span>
+                <span class="text-amber-400 font-semibold">75% (Quase garantido)</span>
+                <span>100%</span>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-2">
+              Sem bônus: <span id="infoNoBonus" class="text-slate-200 font-semibold">4,50B</span> • Com bônus: <span id="infoWithBonus" class="text-amber-400 font-semibold">10,50B</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Simulador de Tempo Personalizado -->
+        <div class="bg-slate-900/70 rounded-xl p-4 border border-white/5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <span class="text-sm font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-clock text-cyan-400"></i> Simular Tempo Específico
+            </span>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-mins="35" class="time-preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-fuchsia-600 text-white border border-fuchsia-400/50 cursor-pointer">35 min</button>
+              <button data-mins="60" class="time-preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer">1 hora</button>
+              <button data-mins="300" class="time-preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer">5 horas</button>
+              <button data-mins="600" class="time-preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer">10 horas</button>
+              <button data-mins="1440" class="time-preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer">24 horas</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+            <div>
+              <label for="customMinutesInput" class="block text-xs text-slate-400 mb-1">Duração (em minutos):</label>
+              <input type="number" id="customMinutesInput" value="35" min="2.5" step="2.5" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3.5 py-2 text-sm text-white font-semibold focus:outline-none focus:border-cyan-400">
+            </div>
+            <div class="bg-slate-950/80 rounded-xl p-3 border border-amber-500/20">
+              <span class="text-[11px] text-slate-400 block">Moedas no Período (<span id="customCyclesCount">14</span> ciclos)</span>
+              <span id="customCoinsResult" class="font-display text-base sm:text-lg font-bold text-amber-400">132,30B – 134,40B</span>
+            </div>
+            <div class="bg-slate-950/80 rounded-xl p-3 border border-cyan-500/20">
+              <span class="text-[11px] text-slate-400 block">Gemas no Período</span>
+              <span id="customGemsResult" class="font-display text-base sm:text-lg font-bold text-cyan-400">280k – 420k</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calculadora de Meta (5 colunas) -->
+      <div class="lg:col-span-5 glass-panel rounded-2xl p-6 flex flex-col justify-between">
+        <div>
+          <div class="border-b border-white/10 pb-4 mb-5">
+            <h2 class="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-bullseye text-amber-400"></i>
+              Calculadora de Meta
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Descubra quanto tempo leva para alcançar seu objetivo</p>
+          </div>
+
+          <div class="space-y-4">
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="block text-xs text-slate-400 mb-1">Valor da Meta:</label>
+                <input type="number" id="goalAmountInput" value="1" min="0.1" step="0.1" class="w-full bg-slate-950 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white font-bold focus:outline-none focus:border-amber-400">
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Unidade:</label>
+                <select id="goalUnitSelect" class="w-full bg-slate-950 border border-white/15 rounded-xl px-2.5 py-2.5 text-sm text-amber-300 font-bold focus:outline-none focus:border-amber-400">
+                  <option value="1e9">Bilhões (B)</option>
+                  <option value="1e12" selected>Trilhões (T)</option>
+                  <option value="1e6">Milhões (M)</option>
+                  <option value="gems_k">Gemas (k)</option>
+                  <option value="gems_m">Gemas (M)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Atalhos rápidos de meta -->
+            <div class="flex flex-wrap gap-1.5">
+              <button data-val="500" data-unit="1e9" class="goal-preset px-2.5 py-1 rounded-lg text-xs bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer">500B</button>
+              <button data-val="1" data-unit="1e12" class="goal-preset px-2.5 py-1 rounded-lg text-xs bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer">1T</button>
+              <button data-val="2.5" data-unit="1e12" class="goal-preset px-2.5 py-1 rounded-lg text-xs bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer">2,5T</button>
+              <button data-val="5" data-unit="1e12" class="goal-preset px-2.5 py-1 rounded-lg text-xs bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer">5T</button>
+              <button data-val="5" data-unit="gems_m" class="goal-preset px-2.5 py-1 rounded-lg text-xs bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/20 cursor-pointer">5M Gemas</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resultado da Meta -->
+        <div class="mt-6 bg-gradient-to-br from-slate-900 to-slate-950 rounded-xl p-4 border border-amber-500/30 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-400">Tempo Estimado (Média):</span>
+            <span id="goalTimeResult" class="font-display text-lg sm:text-xl font-bold text-amber-400">4h 23m</span>
+          </div>
+          <div class="flex items-center justify-between text-xs border-t border-white/5 pt-2.5">
+            <span class="text-slate-400">Ciclos Necessários:</span>
+            <span id="goalCyclesResult" class="text-white font-semibold">~105 ciclos</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-400">Faixa (Min – Max):</span>
+            <span id="goalRangeResult" class="text-slate-300">4h 20m – 4h 25m</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- SEÇÃO 3: GRÁFICOS DE TELEMETRIA -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Gráfico de Linha: Evolução de 0 a 10 Horas -->
+      <div class="lg:col-span-8 glass-panel rounded-2xl p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="font-display text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-chart-line text-amber-400"></i>
+              Projeção Acumulada de Moedas (0 a 10 Horas)
+            </h3>
+            <p class="text-xs text-slate-400">Comparação entre Sem Boost, Boost 3x (Chance atual) e Cenário 100% Bônus</p>
+          </div>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="growthChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Gráfico de Rosca: Composição do Ciclo -->
+      <div class="lg:col-span-4 glass-panel rounded-2xl p-6 flex flex-col justify-between">
+        <div>
+          <h3 class="font-display text-base font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-chart-pie text-fuchsia-400"></i>
+            Composição por Ciclo
+          </h3>
+          <p class="text-xs text-slate-400 mb-4">Origem das moedas a cada 2,5 minutos</p>
+        </div>
+        <div class="relative h-56 w-full flex items-center justify-center">
+          <canvas id="compositionChart"></canvas>
+        </div>
+        <div id="compositionLegend" class="mt-4 grid grid-cols-3 gap-2 text-center text-xs bg-slate-900/70 p-2.5 rounded-xl border border-white/5">
+          <div>
+            <span class="block text-slate-400 text-[10px]">Base</span>
+            <span id="legendBase" class="font-bold text-indigo-400">47,2%</span>
+          </div>
+          <div>
+            <span class="block text-slate-400 text-[10px]">Bônus</span>
+            <span id="legendBonus" class="font-bold text-fuchsia-400">47,2%</span>
+          </div>
+          <div>
+            <span class="block text-slate-400 text-[10px]">Ticks (10s)</span>
+            <span id="legendTicks" class="font-bold text-amber-400">5,5%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 4: TABELA COMPARATIVA & SIMULADOR DE RNG AO VIVO -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Tabela Comparativa Oficial (7 colunas) -->
+      <div class="lg:col-span-7 glass-panel rounded-2xl p-6 overflow-hidden">
+        <div class="mb-4">
+          <h3 class="font-display text-base font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-table-list text-cyan-400"></i>
+            Matriz Comparativa de Rendimento
+          </h3>
+          <p class="text-xs text-slate-400">Resumo consolidado com ticks (450M–600M/ciclo) e gemas (20k–30k/ciclo)</p>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-white/10 text-slate-400 uppercase text-[11px] tracking-wider">
+                <th class="py-3 px-3">Cenário</th>
+                <th class="py-3 px-3">Por Ciclo (2,5m)</th>
+                <th class="py-3 px-3">35 Min (14x)</th>
+                <th class="py-3 px-3">10 Horas (240x)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/5">
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-3 font-medium text-slate-300">Sem Boost (75% bônus)</td>
+                <td class="py-3 px-3 text-slate-300">3,45B – 3,60B</td>
+                <td class="py-3 px-3 text-slate-200 font-semibold">48,30B – 50,40B</td>
+                <td class="py-3 px-3 text-slate-200 font-semibold">828B – 864B</td>
+              </tr>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-3 font-medium text-indigo-300">Sem Boost (100% bônus)</td>
+                <td class="py-3 px-3 text-indigo-300">3,95B – 4,10B</td>
+                <td class="py-3 px-3 text-indigo-200 font-semibold">55,30B – 57,40B</td>
+                <td class="py-3 px-3 text-indigo-200 font-semibold">948B – 984B</td>
+              </tr>
+              <tr class="bg-fuchsia-500/10 hover:bg-fuchsia-500/15">
+                <td class="py-3 px-3 font-bold text-fuchsia-300">Boost 3x (75% bônus)</td>
+                <td class="py-3 px-3 text-amber-300 font-semibold">9,45B – 9,60B</td>
+                <td class="py-3 px-3 text-amber-300 font-bold">132,30B – 134,40B</td>
+                <td class="py-3 px-3 text-amber-300 font-bold">2,27T – 2,30T</td>
+              </tr>
+              <tr class="bg-amber-500/10 hover:bg-amber-500/15">
+                <td class="py-3 px-3 font-bold text-amber-400">Boost 3x (100% bônus)</td>
+                <td class="py-3 px-3 text-amber-400 font-semibold">10,95B – 11,10B</td>
+                <td class="py-3 px-3 text-amber-400 font-bold">153,30B – 155,40B</td>
+                <td class="py-3 px-3 text-amber-400 font-bold">2,63T – 2,66T</td>
+              </tr>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-3 font-semibold text-cyan-400"><i class="fa-solid fa-gem mr-1"></i> Gemas (Taxa fixa)</td>
+                <td class="py-3 px-3 text-cyan-300">20k – 30k</td>
+                <td class="py-3 px-3 text-cyan-300 font-semibold">280k – 420k</td>
+                <td class="py-3 px-3 text-cyan-300 font-bold">4,80M – 7,20M</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mini-Simulador RNG de 14 Ciclos (35 min) (5 colunas) -->
+      <div class="lg:col-span-5 glass-panel rounded-2xl p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-display text-base font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-dice text-emerald-400"></i>
+                Simulador RNG (35 Min)
+              </h3>
+              <p class="text-xs text-slate-400">Testa 14 ciclos reais com a chance configurada</p>
+            </div>
+            <button id="runRngBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-fuchsia-600 to-amber-500 hover:from-fuchsia-500 hover:to-amber-400 text-white shadow-lg shadow-fuchsia-600/25 transition cursor-pointer flex items-center gap-1.5">
+              <i class="fa-solid fa-play"></i> Simular 14x
+            </button>
+          </div>
+
+          <!-- Resumo da Run RNG -->
+          <div class="grid grid-cols-3 gap-2 mb-3 bg-slate-900/80 p-3 rounded-xl border border-white/10 text-center">
+            <div>
+              <span class="text-[10px] text-slate-400 block uppercase">Bônus Ativos</span>
+              <span id="rngBonusHits" class="font-display text-sm font-bold text-emerald-400">11 / 14</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-400 block uppercase">Total Moedas</span>
+              <span id="rngTotalCoins" class="font-display text-sm font-bold text-amber-400">137,25B</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-400 block uppercase">Total Gemas</span>
+              <span id="rngTotalGems" class="font-display text-sm font-bold text-cyan-400">354k</span>
+            </div>
+          </div>
+
+          <!-- Log dos 14 Ciclos -->
+          <div id="rngLogContainer" class="h-44 overflow-y-auto space-y-1.5 pr-1 text-xs">
+            <!-- Preenchido via JS -->
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    // Constantes base do jogo (em unidades reais)
+    const BASE_NO_BONUS = 1.5e9;     // 1.5B
+    const BASE_WITH_BONUS = 3.5e9;   // 3.5B
+    const TICK_MIN_BASE = 30e6;      // 30M por tick
+    const TICK_MAX_BASE = 40e6;      // 40M por tick
+    const TICKS_PER_CYCLE = 15;      // 150s / 10s = 15 ticks
+    const GEMS_MIN_CYCLE = 20000;    // 20k
+    const GEMS_MAX_CYCLE = 30000;    // 30k
+    const CYCLE_MINUTES = 2.5;       // 2 min e meio
+
+    // Estado da aplicação
+    const state = {
+      boost3x: true,
+      tripleTicks: false,
+      bonusChance: 75, // %
+      customMinutes: 35,
+      goalAmount: 1,
+      goalUnit: '1e12'
+    };
+
+    // Instâncias dos gráficos
+    let growthChartInstance = null;
+    let compositionChartInstance = null;
+
+    // Utilitário de formatação numérica (B, T, M, k)
+    function formatNumber(num, isGems = false) {
+      if (num >= 1e12) {
+        return (num / 1e12).toFixed(2).replace('.', ',') + 'T';
+      }
+      if (num >= 1e9) {
+        return (num / 1e9).toFixed(2).replace('.', ',') + 'B';
+      }
+      if (num >= 1e6) {
+        return (num / 1e6).toFixed(2).replace('.', ',') + 'M';
+      }
+      if (num >= 1e3) {
+        return (num / 1e3).toFixed(isGems ? 0 : 1).replace('.', ',') + 'k';
+      }
+      return Math.round(num).toString();
+    }
+
+    // Calcula métricas por ciclo com base nas opções atuais
+    function getCycleMetrics(overrideBoost = null, overrideChance = null) {
+      const useBoost = overrideBoost !== null ? overrideBoost : state.boost3x;
+      const chance = (overrideChance !== null ? overrideChance : state.bonusChance) / 100;
+      const mult = useBoost ? 3 : 1;
+      const tickMult = (useBoost && state.tripleTicks) ? 3 : 1;
+
+      const cycleNoBonus = BASE_NO_BONUS * mult;
+      const cycleWithBonus = BASE_WITH_BONUS * mult;
+      const cycleRewardAvg = cycleNoBonus * (1 - chance) + cycleWithBonus * chance;
+
+      const ticksMin = TICK_MIN_BASE * TICKS_PER_CYCLE * tickMult;
+      const ticksMax = TICK_MAX_BASE * TICKS_PER_CYCLE * tickMult;
+      const ticksAvg = (ticksMin + ticksMax) / 2;
+
+      return {
+        cycleNoBonus,
+        cycleWithBonus,
+        cycleRewardAvg,
+        ticksMin,
+        ticksMax,
+        ticksAvg,
+        totalMin: cycleRewardAvg + ticksMin,
+        totalMax: cycleRewardAvg + ticksMax,
+        totalAvg: cycleRewardAvg + ticksAvg,
+        max100Min: cycleWithBonus + ticksMin,
+        max100Max: cycleWithBonus + ticksMax
+      };
+    }
+
+    // Atualiza todos os cards, textos e calculadora
+    function updateDashboard() {
+      const m = getCycleMetrics();
+
+      // Badges do Header
+      const badge = document.getElementById('statusBoostBadge');
+      if (state.boost3x) {
+        badge.className = "px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide uppercase bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 flex items-center gap-2 shadow-[0_0_15px_rgba(217,70,239,0.25)]";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-ping"></span> Boost 3x Ativo`;
+      } else {
+        badge.className = "px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide uppercase bg-slate-800 text-slate-300 border border-white/10 flex items-center gap-2";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span> Sem Boost (1x)`;
+      }
+      document.getElementById('headerBonusChance').textContent = `${state.bonusChance}%`;
+      document.getElementById('bonusChanceLabel').textContent = `${state.bonusChance}%`;
+
+      // Info dentro do painel de controle
+      document.getElementById('infoNoBonus').textContent = formatNumber(m.cycleNoBonus);
+      document.getElementById('infoWithBonus').textContent = formatNumber(m.cycleWithBonus);
+
+      // KPI 1: Por Ciclo
+      document.getElementById('kpiCycleAvg').textContent = `${formatNumber(m.totalMin)} – ${formatNumber(m.totalMax)}`;
+      document.getElementById('kpiCycleMax').textContent = `100%: ${formatNumber(m.max100Min)}–${formatNumber(m.max100Max)}`;
+
+      // KPI 2: 35 Minutos (14 ciclos)
+      const c35 = 14;
+      document.getElementById('kpi35mAvg').textContent = `${formatNumber(m.totalMin * c35)} – ${formatNumber(m.totalMax * c35)}`;
+      document.getElementById('kpi35mMax').textContent = `${formatNumber(m.max100Min * c35)} – ${formatNumber(m.max100Max * c35)}`;
+
+      // KPI 3: 10 Horas (240 ciclos)
+      const c10h = 240;
+      document.getElementById('kpi10hAvg').textContent = `${formatNumber(m.totalMin * c10h)} – ${formatNumber(m.totalMax * c10h)}`;
+      document.getElementById('kpi10hMax').textContent = `${formatNumber(m.max100Min * c10h)} – ${formatNumber(m.max100Max * c10h)}`;
+
+      // KPI 4: Gemas
+      document.getElementById('kpiGems10h').textContent = `${formatNumber(GEMS_MIN_CYCLE * c10h, true)} – ${formatNumber(GEMS_MAX_CYCLE * c10h, true)}`;
+
+      // Simulador de Tempo Customizado
+      const customCycles = state.customMinutes / CYCLE_MINUTES;
+      document.getElementById('customCyclesCount').textContent = Number.isInteger(customCycles) ? customCycles : customCycles.toFixed(1);
+      document.getElementById('customCoinsResult').textContent = `${formatNumber(m.totalMin * customCycles)} – ${formatNumber(m.totalMax * customCycles)}`;
+      document.getElementById('customGemsResult').textContent = `${formatNumber(GEMS_MIN_CYCLE * customCycles, true)} – ${formatNumber(GEMS_MAX_CYCLE * customCycles, true)}`;
+
+      // Calculadora de Meta
+      updateGoalCalculator(m);
+
+      // Atualiza Gráficos
+      updateCharts(m);
+    }
+
+    // Lógica da Calculadora de Meta
+    function updateGoalCalculator(metrics) {
+      const amount = parseFloat(document.getElementById('goalAmountInput').value) || 0;
+      const unit = document.getElementById('goalUnitSelect').value;
+
+      let targetValue = 0;
+      let rateAvg = 0;
+      let rateMin = 0;
+      let rateMax = 0;
+
+      if (unit === 'gems_k' || unit === 'gems_m') {
+        targetValue = amount * (unit === 'gems_k' ? 1e3 : 1e6);
+        rateMin = GEMS_MIN_CYCLE;
+        rateMax = GEMS_MAX_CYCLE;
+        rateAvg = (rateMin + rateMax) / 2;
+      } else {
+        targetValue = amount * parseFloat(unit);
+        rateMin = metrics.totalMin;
+        rateMax = metrics.totalMax;
+        rateAvg = metrics.totalAvg;
+      }
+
+      if (targetValue <= 0 || rateAvg <= 0) {
+        document.getElementById('goalTimeResult').textContent = '--';
+        document.getElementById('goalCyclesResult').textContent = '--';
+        document.getElementById('goalRangeResult').textContent = '--';
+        return;
+      }
+
+      const cyclesAvg = targetValue / rateAvg;
+      const cyclesFastest = targetValue / rateMax;
+      const cyclesSlowest = targetValue / rateMin;
+
+      document.getElementById('goalTimeResult').textContent = formatDuration(cyclesAvg * CYCLE_MINUTES);
+      document.getElementById('goalCyclesResult').textContent = `~${Math.ceil(cyclesAvg)} ciclos`;
+      document.getElementById('goalRangeResult').textContent = `${formatDuration(cyclesFastest * CYCLE_MINUTES)} – ${formatDuration(cyclesSlowest * CYCLE_MINUTES)}`;
+    }
+
+    function formatDuration(totalMinutes) {
+      if (totalMinutes < 1) return '< 1 min';
+      const hours = Math.floor(totalMinutes / 60);
+      const mins = Math.round(totalMinutes % 60);
+      if (hours === 0) return `${mins}m`;
+      if (hours >= 24) {
+        const days = Math.floor(hours / 24);
+        const remHours = hours % 24;
+        return `${days}d ${remHours}h ${mins}m`;
+      }
+      return `${hours}h ${mins}m`;
+    }
+
+    // Inicializa e atualiza os gráficos Chart.js
+    function updateCharts(metrics) {
+      const hoursLabels = ['0h', '1h', '2h', '3h', '4h', '5h', '6h', '7h', '8h', '9h', '10h'];
+      const cyclesPerHour = 24; // 60 / 2.5
+
+      const noBoostMetrics = getCycleMetrics(false, state.bonusChance);
+      const boostMetrics = getCycleMetrics(true, state.bonusChance);
+      const boost100Metrics = getCycleMetrics(true, 100);
+
+      const dataNoBoost = hoursLabels.map((_, h) => (noBoostMetrics.totalAvg * cyclesPerHour * h) / 1e12);
+      const dataBoostCurrent = hoursLabels.map((_, h) => (boostMetrics.totalAvg * cyclesPerHour * h) / 1e12);
+      const dataBoost100 = hoursLabels.map((_, h) => (boost100Metrics.totalAvg * cyclesPerHour * h) / 1e12);
+
+      // 1. Gráfico de Crescimento (Linha)
+      const ctxGrowth = document.getElementById('growthChart').getContext('2d');
+      if (growthChartInstance) {
+        growthChartInstance.data.datasets[0].data = dataBoost100;
+        growthChartInstance.data.datasets[1].data = dataBoostCurrent;
+        growthChartInstance.data.datasets[1].label = `Boost 3x (${state.bonusChance}% Bônus)`;
+        growthChartInstance.data.datasets[2].data = dataNoBoost;
+        growthChartInstance.data.datasets[2].label = `Sem Boost (${state.bonusChance}% Bônus)`;
+        growthChartInstance.update();
+      } else {
+        growthChartInstance = new Chart(ctxGrowth, {
+          type: 'line',
+          data: {
+            labels: hoursLabels,
+            datasets: [
+              {
+                label: 'Boost 3x (100% Bônus)',
+                data: dataBoost100,
+                borderColor: '#fbbf24',
+                backgroundColor: 'rgba(251, 191, 36, 0.1)',
+                borderDash: [5, 5],
+                borderWidth: 2,
+                tension: 0.3,
+                pointRadius: 3
+              },
+              {
+                label: `Boost 3x (${state.bonusChance}% Bônus)`,
+                data: dataBoostCurrent,
+                borderColor: '#d946ef',
+                backgroundColor: 'rgba(217, 70, 239, 0.18)',
+                fill: true,
+                borderWidth: 3,
+                tension: 0.3,
+                pointRadius: 4,
+                pointBackgroundColor: '#d946ef'
+              },
+              {
+                label: `Sem Boost (${state.bonusChance}% Bônus)`,
+                data: dataNoBoost,
+                borderColor: '#06b6d4',
+                backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                borderWidth: 2,
+                tension: 0.3,
+                pointRadius: 3
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                labels: { color: '#cbd5e1', font: { family: 'Inter', size: 11 } }
+              },
+              tooltip: {
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                titleColor: '#f8fafc',
+                bodyColor: '#e2e8f0',
+                borderColor: 'rgba(255,255,255,0.15)',
+                borderWidth: 1,
+                callbacks: {
+                  label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2).replace('.', ',')}T`
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                ticks: { color: '#94a3b8', font: { size: 11 } }
+              },
+              y: {
+                grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                ticks: {
+                  color: '#94a3b8',
+                  font: { size: 11 },
+                  callback: (val) => val.toFixed(1).replace('.', ',') + 'T'
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // 2. Gráfico de Composição do Ciclo (Doughnut)
+      const basePart = metrics.cycleNoBonus;
+      const bonusPart = (metrics.cycleWithBonus - metrics.cycleNoBonus) * (state.bonusChance / 100);
+      const ticksPart = metrics.ticksAvg;
+      const totalPart = basePart + bonusPart + ticksPart;
+
+      document.getElementById('legendBase').textContent = ((basePart / totalPart) * 100).toFixed(1) + '%';
+      document.getElementById('legendBonus').textContent = ((bonusPart / totalPart) * 100).toFixed(1) + '%';
+      document.getElementById('legendTicks').textContent = ((ticksPart / totalPart) * 100).toFixed(1) + '%';
+
+      const ctxComp = document.getElementById('compositionChart').getContext('2d');
+      if (compositionChartInstance) {
+        compositionChartInstance.data.datasets[0].data = [basePart / 1e9, bonusPart / 1e9, ticksPart / 1e9];
+        compositionChartInstance.update();
+      } else {
+        compositionChartInstance = new Chart(ctxComp, {
+          type: 'doughnut',
+          data: {
+            labels: ['Recompensa Base', 'Extra do Bônus', 'Ticks (15x 10s)'],
+            datasets: [{
+              data: [basePart / 1e9, bonusPart / 1e9, ticksPart / 1e9],
+              backgroundColor: ['#6366f1', '#d946ef', '#fbbf24'],
+              borderColor: '#0f172a',
+              borderWidth: 3,
+              hoverOffset: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                callbacks: {
+                  label: (ctx) => `${ctx.label}: ${ctx.parsed.toFixed(2).replace('.', ',')}B`
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // Simulador de RNG de 14 ciclos (35 minutos)
+    function runRngSimulation() {
+      const m = getCycleMetrics();
+      const container = document.getElementById('rngLogContainer');
+      container.innerHTML = '';
+
+      let totalCoins = 0;
+      let totalGems = 0;
+      let bonusCount = 0;
+
+      for (let i = 1; i <= 14; i++) {
+        const rolledBonus = (Math.random() * 100) < state.bonusChance;
+        if (rolledBonus) bonusCount++;
+
+        const cycleBase = rolledBonus ? m.cycleWithBonus : m.cycleNoBonus;
+        const randomTicks = m.ticksMin + Math.random() * (m.ticksMax - m.ticksMin);
+        const cycleTotal = cycleBase + randomTicks;
+        const cycleGems = Math.floor(GEMS_MIN_CYCLE + Math.random() * (GEMS_MAX_CYCLE - GEMS_MIN_CYCLE + 1));
+
+        totalCoins += cycleTotal;
+        totalGems += cycleGems;
+
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between px-3 py-1.5 rounded-lg border ${
+          rolledBonus 
+            ? 'bg-emerald-500/10 border-emerald-500/25 text-slate-200' 
+            : 'bg-slate-900/60 border-white/5 text-slate-400'
+        }`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] text-slate-500">#${String(i).padStart(2, '0')}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${
+              rolledBonus ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
+            }">
+              ${rolledBonus ? 'BÔNUS ATIVO' : 'NORMAL'}
+            </span>
+          </div>
+          <div class="flex items-center gap-3 font-semibold">
+            <span class="text-amber-400">+${formatNumber(cycleTotal)}</span>
+            <span class="text-cyan-400 text-[11px]">+${formatNumber(cycleGems, true)}</span>
+          </div>
+        `;
+        container.appendChild(row);
+      }
+
+      document.getElementById('rngBonusHits').textContent = `${bonusCount} / 14`;
+      document.getElementById('rngTotalCoins').textContent = formatNumber(totalCoins);
+      document.getElementById('rngTotalGems').textContent = formatNumber(totalGems, true);
+    }
+
+    // Event Listeners
+    document.getElementById('boostToggle').addEventListener('change', (e) => {
+      state.boost3x = e.target.checked;
+      updateDashboard();
+    });
+
+    document.getElementById('tripleTicksCheck').addEventListener('change', (e) => {
+      state.tripleTicks = e.target.checked;
+      updateDashboard();
+    });
+
+    document.getElementById('bonusSlider').addEventListener('input', (e) => {
+      state.bonusChance = parseInt(e.target.value, 10);
+      updateDashboard();
+    });
+
+    document.getElementById('customMinutesInput').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      if (val > 0) {
+        state.customMinutes = val;
+        updateDashboard();
+      }
+    });
+
+    document.querySelectorAll('.time-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.time-preset-btn').forEach(b => {
+          b.className = "time-preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer";
+        });
+        btn.className = "time-preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-fuchsia-600 text-white border border-fuchsia-400/50 cursor-pointer";
+        
+        const mins = parseFloat(btn.dataset.mins);
+        state.customMinutes = mins;
+        document.getElementById('customMinutesInput').value = mins;
+        updateDashboard();
+      });
+    });
+
+    document.getElementById('goalAmountInput').addEventListener('input', () => updateDashboard());
+    document.getElementById('goalUnitSelect').addEventListener('change', () => updateDashboard());
+
+    document.querySelectorAll('.goal-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('goalAmountInput').value = btn.dataset.val;
+        document.getElementById('goalUnitSelect').value = btn.dataset.unit;
+        updateDashboard();
+      });
+    });
+
+    document.getElementById('runRngBtn').addEventListener('click', runRngSimulation);
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state.boost3x = true;
+      state.tripleTicks = false;
+      state.bonusChance = 75;
+      state.customMinutes = 35;
+
+      document.getElementById('boostToggle').checked = true;
+      document.getElementById('tripleTicksCheck').checked = false;
+      document.getElementById('bonusSlider').value = 75;
+      document.getElementById('customMinutesInput').value = 35;
+      updateDashboard();
+      runRngSimulation();
+    });
+
+    // Inicialização
+    window.addEventListener('DOMContentLoaded', () => {
+      updateDashboard();
+      runRngSimulation();
+    });
+  </script>
+</body>
+</html>
